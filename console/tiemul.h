@@ -46,7 +46,7 @@
 #include "tivdp_pico9918.h"		// for VDPINT below
 
 // Defines
-#define VERSION "QI399.096"
+#define VERSION "QI399.097"
 #define DEBUGLEN 120
 #define DEBUGLINES 40
 
@@ -218,7 +218,7 @@ extern int F18APaletteRegisterNo;					// F18A Palette register number
 extern int F18APaletteRegisterData;					// F18A Temporary storage of data written to palette register
 extern int F18APalette[];							// 64 F18A palette registers
 // RasmusM added end
-// VDP hardware interrupt pin and mask - the core has a second source and reconciles its own
+// VDP hardware interrupt pin and mask - the pico9918 core has a second source and reconciles its own
 #define VDPINT (p9918Active() ? p9918InterruptPin() : ((VDPS&VDPS_INT) && (VDPREG[1]&0x20)))
 extern Word VDPADD;									// VDP Address counter
 extern int vdpaccess;								// VDP access counter

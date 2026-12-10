@@ -75,7 +75,7 @@ static bool gpuBreakpoint(pico9918_t *t, unsigned short pc, void *userdata) {
 
 #endif
 
-// Not from inside the callback: the core writes the GPU's PC, registers and
+// Not from inside the callback: the pico9918 core writes the GPU's PC, registers and
 // workspace back only when the slice returns.
 void p9918ServiceGpuBreak() {
 #if PICO9918_BUILD_STEP_CALLBACK
@@ -163,8 +163,8 @@ bool p9918ArmGpuStepOver() {
 #endif
 }
 
-// The Layers menu, as a view over the core's renderer. Classic99 has one
-// background item and the core has two tile layers, so it takes both.
+// The Layers menu, as a view over the pico9918 core's renderer. Classic99 has one
+// background item and the pico9918 core has two tile layers, so it takes both.
 void p9918SyncLayers() {
 	if (!p9918Active()) return;
 
@@ -178,7 +178,7 @@ void p9918SyncLayers() {
 	pico9918_debug_set_suppress(tms9918, mask);
 }
 
-// A debugger poke into the core's 64k map. The register and status windows are
+// A debugger poke into the pico9918 core's 64k map. The register and status windows are
 // read-only to the span write, because storing those bytes is not all they owe:
 // a register moves the mode and /INT, a status byte moves SR0's second copy.
 void p9918DbgWriteMem(unsigned int addr, unsigned char v) {

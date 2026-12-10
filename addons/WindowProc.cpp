@@ -279,7 +279,7 @@ static int VdpChipMenuId(int chip) {
 	return ID_VDPCHIP_F18A;
 }
 
-// The filters assume the 272x208 buffer, which the core's 640x480 field is not.
+// The filters assume the 272x208 buffer, which the pico9918 core's 640x480 field is not.
 // Ids in FilterMode order.
 static void UpdateFilterMenu(HMENU hMenu, UINT flags) {
 	const bool core = p9918Active();
@@ -304,7 +304,7 @@ static void UpdateFilterMenu(HMENU hMenu, UINT flags) {
 	}
 }
 
-// Nothing here reaches the core; the Layers items do, through p9918SyncLayers.
+// Nothing here reaches the pico9918 core; the Layers items do, through p9918SyncLayers.
 static void UpdateClassic99OnlyMenu(HMENU hMenu, UINT flags) {
 	static const int ids[] = {
 		ID_VIDEO_FLICKER,
@@ -318,13 +318,14 @@ static void UpdateClassic99OnlyMenu(HMENU hMenu, UINT flags) {
 	}
 }
 
-static void UpdateVdpEngineMenu(bool silent) {
+// returns IDYES or IDNO on the reset question - if no then undo what you tried to do.
+static int UpdateVdpEngineMenu(bool silent, bool changedengine) {
 	static bool wasPending = false;
 
 	p9918ReconcileChip();
 
 	HMENU hMenu = GetMenu(myWnd);
-	if (NULL == hMenu) return;
+	if (NULL == hMenu) return false;    // something went wrong
 
 	CheckMenuRadioItem(hMenu, ID_VDPENGINE_CLASSIC99, ID_VDPENGINE_PICO9918CORE,
 					   bUsePico9918 ? ID_VDPENGINE_PICO9918CORE : ID_VDPENGINE_CLASSIC99,
@@ -334,27 +335,50 @@ static void UpdateVdpEngineMenu(bool silent) {
 	CheckMenuRadioItem(hMenu, ID_VDPCHIP_TMS9918A, ID_VDPCHIP_PICO9918PRO,
 					   VdpChipMenuId(nVdpChip), MF_BYCOMMAND);
 
-	// Only the core can be a PICO9918 or a pre-A.
+	// Only the pico9918 core can be a PICO9918
 	UINT coreOnly = MF_BYCOMMAND | (bUsePico9918 ? MF_ENABLED : (MF_DISABLED | MF_GRAYED));
 	EnableMenuItem(hMenu, ID_VDPCHIP_PICO9918,    coreOnly);
 	EnableMenuItem(hMenu, ID_VDPCHIP_PICO9918PRO, coreOnly);
-	EnableMenuItem(hMenu, ID_VDPCHIP_TMS9918,     coreOnly);
-
 
 	UINT engineOnly = MF_BYCOMMAND | (p9918Active() ? (MF_DISABLED | MF_GRAYED) : MF_ENABLED);
 	UpdateFilterMenu(hMenu, engineOnly);
 	UpdateClassic99OnlyMenu(hMenu, engineOnly);
 
 	// once per transition, not on every click
+	int ret=IDNO;
 	bool pending = p9918SettingsPending();
 	if ((!silent) && (pending) && (!wasPending)) {
-		MessageBox(myWnd, "The VDP engine and chip change on the next reset (Ctrl+Alt+= or File->Reset).\n\n"
-						  "pico9918-core renders a full 640x480 VGA frame the way the board does, so the 80 column "
-						  "hack and the 128k hack do not apply to it, and the F18A GPU runs inside the core rather "
-						  "than in the Classic99 debugger.",
-				   "Classic99", MB_OK);
-	}
+        // behave a little more like Classic99 on settings change.
+        if (fKeyEverPressed) {
+            if (changedengine) {
+                if (bUsePico9918) {
+                    // Pico warning
+		            ret=MessageBox(myWnd, "The VDP engine is about to change to the pico9918-core.\n\n"
+						              "The 80 column hack and the 128k hack do not apply to the pico9918-core, and the "
+                                      "F18A GPU runs inside the pico9918 core rather than in the Classic99 debugger.\n\n"
+                                      "This will reset the emulator - are you sure?",
+				               "Change VDP mode", MB_YESNO|MB_ICONQUESTION);
+                } else {
+                    // Classic99 warning
+		            ret=MessageBox(myWnd, "The VDP engine is about to change to the Classic99 engine.\n\n"
+						              "The F18A implementation is incomplete, and also does not support the "
+                                      "Pico-specific graphics modes.\n\n"
+                                      "This will reset the emulator - are you sure?",
+				               "Change VDP mode", MB_YESNO|MB_ICONQUESTION);
+                }
+            } else {
+                // no need for all the pico warnings if we didn't change the VDP engine to pico...
+		        ret=MessageBox(myWnd, "The VDP engine and/or chip type are about to be changed.\n\n"
+                                  "This will reset the emulator - are you sure?",
+				           "Change VDP mode", MB_YESNO|MB_ICONQUESTION);
+            }
+        } else {
+            // user hasn't done anything yet, don't be a pain
+            ret = IDYES;
+        }
+    }
 	wasPending = pending;
+    return ret;
 }
 
 // checks for open files. Returns true to continue or false to abort
@@ -1036,6 +1060,8 @@ LONG_PTR FAR PASCAL myproc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 					// Special case for 99/4
 					if (nSystem == 0) {
 						keyboard=KEY_994;	// 99/4 layout
+                        nVdpChip = P9918_CHIP_TMS9918;
+                        SendMessage(hwnd, WM_COMMAND, ID_VDPCHIP_TMS9918, 1);   // 1 means sent internally - we have to change nVDPChip first
 					} else {
 						// this lets the user disable ps2 keyboard support
 						if (ps2keyboardok) {
@@ -1416,7 +1442,7 @@ LONG_PTR FAR PASCAL myproc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 				    memset(nDSRBank, 0, sizeof(nDSRBank));
 				    doLoadInt=false;						// no pending LOAD
 				    vdpReset(true);	    					// TODO: should move these vars into the reset function
-				    UpdateVdpEngineMenu(true);
+				    UpdateVdpEngineMenu(true, false);       // the second parameter doesn't matter when the first is true...
 				    vdpaccess=0;							// No VDP address writes yet 
 				    vdpwroteaddress=0;						// timer after a VDP address write to allow time to fetch
 				    vdpscanline=0;
@@ -1665,10 +1691,19 @@ LONG_PTR FAR PASCAL myproc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 			case ID_VDPENGINE_CLASSIC99:
 			case ID_VDPENGINE_PICO9918CORE:
-				if (1 != lParam) {
-					bUsePico9918 = (LOWORD(wParam) == ID_VDPENGINE_PICO9918CORE) ? 1 : 0;
-				}
-				UpdateVdpEngineMenu(1 == lParam);
+                {
+                    bool bOldUsePico9918 = bUsePico9918;
+				    if (1 != lParam) {
+					    bUsePico9918 = (LOWORD(wParam) == ID_VDPENGINE_PICO9918CORE) ? 1 : 0;
+				    }
+				    if (IDYES == UpdateVdpEngineMenu(1 == lParam, true)) {
+        			    if (!lParam) PostMessage(myWnd, WM_COMMAND, ID_FILE_RESET, 0);
+		            } else {
+                        // they said no, change it back (unless it was a silent setting)
+                        if (!lParam) bUsePico9918 = bOldUsePico9918;
+                        UpdateVdpEngineMenu(true, false);   // second argument doesn't matter when it's silent
+                    }
+                }
 				break;
 
 			case ID_VDPCHIP_TMS9918:
@@ -1676,10 +1711,19 @@ LONG_PTR FAR PASCAL myproc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			case ID_VDPCHIP_F18A:
 			case ID_VDPCHIP_PICO9918:
 			case ID_VDPCHIP_PICO9918PRO:
-				if (1 != lParam) {
-					nVdpChip = VdpChipFromMenuId(LOWORD(wParam));
-				}
-				UpdateVdpEngineMenu(1 == lParam);
+                {
+                    int nOldVdpChip = nVdpChip;
+				    if (1 != lParam) {
+					    nVdpChip = VdpChipFromMenuId(LOWORD(wParam));
+				    }
+				    if (IDYES == UpdateVdpEngineMenu(1 == lParam, false)) {
+        			    if (!lParam) PostMessage(myWnd, WM_COMMAND, ID_FILE_RESET, 0);
+		            } else {
+                        // they said no, change it back (unless it was a silent setting)
+                        if (!lParam) nVdpChip = nOldVdpChip;
+                        UpdateVdpEngineMenu(true, false);   // second argument doesn't matter when it's silent
+                    }
+                }
 				break;
 
 			case ID_VIDEO_SHOWFPS:
@@ -4241,7 +4285,7 @@ INT_PTR CALLBACK DebugBoxProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam
 									case MEMVDP:		// VDP again
 										if (bIsReg) {
 											// it's a register
-											// VDPREG[] is only a shadow under the core
+											// VDPREG[] is only a shadow under the pico9918 core
 											if (p9918Active()) {
 												p9918DbgWriteReg((unsigned char)x, (unsigned char)y);
 											} else {
@@ -4635,7 +4679,7 @@ void DebugUpdateThread(void*) {
 			continue;
 		}
 
-		// pGPU's PC never moves under the core, so it cannot say whether this changed
+		// pGPU's PC never moves under the pico9918 core, so it cannot say whether this changed
 		const int nGPC = p9918Active() ? (int)p9918DbgGpuPC() : pGPU->GetPC();
 
 		// Helps a bit -- not much can change unless the PC does ;)
@@ -4679,7 +4723,7 @@ void DebugUpdateThread(void*) {
                                 memcpy(Distmp, Disasm, sizeof(Disasm));
                             LeaveCriticalSection(&csDisasm);
 
-							// no history: the core's GPU never goes through do1()
+							// no history: the pico9918 core's GPU never goes through do1()
 							const bool gpuView = p9918Active() && bDebugGpuFocus;
 
 							// show line with bank only for multi-bank cartridges

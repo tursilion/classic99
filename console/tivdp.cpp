@@ -415,13 +415,13 @@ int gettables(int isLayer2)
 {
     int rows=0,cols=0;
 	int reg0 = VDPREG[0];
-	if (nSystem == 0) {
-		// disable bitmap for 99/4
+	if (nVdpChip == P9918_CHIP_TMS9918) {
+		// disable bitmap if 9918 (no A) is selected (this used to be a test on system, now we change the VDP when the system is set)
 		reg0&=~0x02;
 	}
-	// the core does 80 columns itself - and captureScreen() calls this even then
+	// the pico9918 core does 80 columns itself - and captureScreen() calls this even then
+    // the whole 80 column hack is technically obsolete since F18A 80 column works even in Classic99's engine, it predates that.
 	const bool allow80 = (0 != bEnable80Columns) || (p9918Active());
-
 	if (!allow80) {
 		// disable 80 columns if not enabled
 		reg0&=~0x04;
@@ -527,7 +527,7 @@ void vdpReset(bool isCold) {
 		    int b = (F18APalette[idx]&0xf);
 		    F18APalette[idx] = (r<<20)|(r<<16)|(g<<12)|(g<<8)|(b<<4)|b;	// double up each palette gun, suggestion by Sometimes99er
             // these also need to load into the VRAM, as that's where they are technically stored for the GPU
-            // the core seeds its own
+            // the pico9918 core seeds its own
             if (!p9918Active()) {
                 VDP[0x5000+idx*2+1]= (g<<4)|b;
                 VDP[0x5000+idx*2] = r;
@@ -1006,7 +1006,7 @@ void updateVDP(int cycleCount)
 		}
 
 		if (p9918Active()) {
-			// the core renders the blanking lines too, so every line goes to it
+			// the pico9918 core renders the blanking lines too, so every line goes to it
 			p9918Scanline();
 			if (vdpscanline < 192+27+24) {
 				--redraw_needed;
@@ -2035,7 +2035,7 @@ void doBlit()
 	if ((MaintainAspect) && (StretchMode != STRETCH_NONE)) {
 		// make sure it fits the window and is 4:3 (1.33333)
 		// Since our borders are not 100%, 1.30 is a better match
-		// the core's own VGA field is exactly 4:3
+		// the pico9918 core's own VGA field is exactly 4:3
 		const double DesiredRatio = (p9918Active()) ? (4.0/3.0) : 1.30;
 		double ratio = (double)(rect1.right - rect1.left) / (rect1.bottom - rect1.top);
 		if (ratio < 1.3) {
@@ -2058,8 +2058,8 @@ void doBlit()
 	}
 
 
-	// The core's whole 640x480 frame goes out as it is - the filters below are
-	// built around the 272x208 buffer, which the core's picture does not fit, so
+	// the pico9918 core's whole 640x480 frame goes out as it is - the filters below are
+	// built around the 272x208 buffer, which the pico9918 core's picture does not fit, so
 	// they are greyed out while it is engaged (see UpdateFilterMenu).
 	if (p9918Active() && (NULL != p9918framedata)) {
 		StretchDIBits(myDC, rect1.left, rect1.top, rect1.right-rect1.left, rect1.bottom-rect1.top, 0, 0, P9918_WIDTH, P9918_HEIGHT, p9918framedata, &myInfoP9918, 0, SRCCOPY);
@@ -2861,7 +2861,7 @@ HRESULT WINAPI myCallBack(LPDDSURFACEDESC2 ddSurface, LPVOID pData) {
 
 ////////////////////////////////////////////////////////////
 // The buffer the Classic99 renderer fills - the filter's
-// size alone. The core does not pass through here.
+// size alone. the pico9918 core does not pass through here.
 ////////////////////////////////////////////////////////////
 static void GetFilterSize(int *pWidth, int *pHeight) {
 	switch (FilterMode) {
@@ -2893,7 +2893,7 @@ static void GetFilterSize(int *pWidth, int *pHeight) {
 ////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////
 // How far up VDP[] the debugger may look. 16k of VRAM, plus
-// the F18A's 2k of GPU RAM - or, under the core, the whole
+// the F18A's 2k of GPU RAM - or, under the pico9918 core, the whole
 // 64k the GPU addresses: palette, registers, status and the
 // workspace are all up there.
 ////////////////////////////////////////////////////////////
@@ -2904,7 +2904,7 @@ int GetDebugVDPSize() {
 }
 
 void GetSurfaceSize(int *pWidth, int *pHeight) {
-	// the core scans out its own frame, at its own size
+	// the pico9918 core scans out its own frame, at its own size
 	if (p9918Active()) {
 		*pWidth = P9918_WIDTH;
 		*pHeight = P9918_HEIGHT;
@@ -3027,8 +3027,8 @@ void SetupDirectDraw(bool fullscreen) {
 		CurrentDDSD.dwSize=sizeof(CurrentDDSD);
 		CurrentDDSD.dwFlags=DDSD_HEIGHT | DDSD_WIDTH;
 		{
-			// sizing this to the core's frame leaves an oversized surface behind
-			// when the core is dropped, and nothing draws into it meanwhile
+			// sizing this to the pico9918 core's frame leaves an oversized surface behind
+			// when the pico9918 core is dropped, and nothing draws into it meanwhile
 			int w, h;
 			GetFilterSize(&w, &h);
 			CurrentDDSD.dwWidth=w;

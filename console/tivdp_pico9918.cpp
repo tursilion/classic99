@@ -56,7 +56,7 @@ static int gpuPerCycleRate = 0;          // the 9900 rate gpuPerCycle was derive
 static long long gpuBalance = 0;         // 16.16 GPU instructions run beyond the 9900's elapsed cycles
 static int gpuLastCpuCycles = 14;        // what one 9900 instruction costs, for p9918CpuStepDue
 
-// The core hands back BGR12; Classic99 blits 0RGB.
+// the pico9918 core hands back BGR12; Classic99 blits 0RGB.
 static unsigned int bgr12_0rgb[4096];
 
 PICO9918_FRAME_ASSERT_GEOMETRY(P9918_WIDTH);
@@ -117,10 +117,9 @@ void p9918ReconcileChip() {
 		nVdpChip = P9918_CHIP_F18A;
 	}
 
-	// Classic99's VDP has no config port or overlays, and always decodes M3.
+	// Classic99's VDP has no config port or overlays
 	if (!bUsePico9918) {
 		if (chipIsPico(nVdpChip))            nVdpChip = P9918_CHIP_F18A;
-		if (nVdpChip == P9918_CHIP_TMS9918)  nVdpChip = P9918_CHIP_TMS9918A;
 	}
 }
 
@@ -154,14 +153,14 @@ void p9918SyncShadow() {
 	}
 }
 
-// Through the core's own transform, so nibble order lives in one place.
+// Through the pico9918 core's own transform, so nibble order lives in one place.
 static void buildPixelMap() {
 	for (unsigned int v = 0; v < 4096; ++v) {
 		bgr12_0rgb[v] = pico9918_pixel_rgb888((PICO9918_PIXEL_T)v);
 	}
 }
 
-// Both legacy writers of F18APalette[] are bypassed under the core. A pram
+// Both legacy writers of F18APalette[] are bypassed under the pico9918 core. A pram
 // entry is byte-swapped RGB444, 0xGB0R; F18APalette is 0xRRGGBB, nibbles doubled.
 static void syncPalette() {
 	const unsigned short *pram = (const unsigned short *)(VDP + PICO9918_MAP_PRAM);
@@ -317,7 +316,7 @@ static void diagNoteRate() {
 }
 
 //////////////////////////////////////////////////////////////
-// Bring the core up, and lend it Classic99's VDP pointer
+// Bring the pico9918 core up, and lend it Classic99's VDP pointer
 //////////////////////////////////////////////////////////////
 static bool engage() {
 	if (engaged) return true;
@@ -387,7 +386,7 @@ void p9918Reset(bool isCold) {
 			latchChip();
 			return;
 		}
-		// engage() has already reset the core
+		// engage() has already reset the pico9918 core
 	} else {
 		p9918FlushConfig();
 		pico9918_reset(tms9918);
@@ -417,7 +416,7 @@ void p9918Reset(bool isCold) {
 				(nVdpChip == P9918_CHIP_F18A)         ? "an F18A" :
 				(nVdpChip == P9918_CHIP_TMS9918)      ? "a TMS9918" : "a TMS9918A");
 
-	// power-on clears VRAM, which the core deliberately does not do itself
+	// power-on clears VRAM, which the pico9918 core deliberately does not do itself
 	if (isCold) {
 		memset(VDP, 0, 0x4000);
 	}
@@ -451,10 +450,10 @@ void p9918Shutdown() {
 //////////////////////////////////////////////////////////////
 // Host bus. The legacy path's bookkeeping is kept - heatmap,
 // VDP breakpoints, the address counter the debugger shows -
-// but the state that matters is the core's.
+// but the state that matters is the pico9918 core's.
 //////////////////////////////////////////////////////////////
 
-// Follows the core's increment rule (VR48) so the two cannot drift.
+// Follows the pico9918 core's increment rule (VR48) so the two cannot drift.
 static void trackIncrement() {
 	VDPADD = (VDPADD + (signed char)VDP[PICO9918_MAP_REGISTERS+0x30]) & 0x3fff;
 }
@@ -507,7 +506,7 @@ void p9918WriteAddr(unsigned char c) {
 				}
 			}
 		} else if ((VDPADD & 0xC000) == 0) {
-			trackIncrement();       // read setup - the core prefetches too
+			trackIncrement();       // read setup - the pico9918 core prefetches too
 		}
 		VDPADD &= 0x3fff;
 	}

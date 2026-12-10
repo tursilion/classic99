@@ -2440,3 +2440,9 @@ Troy is too modest. He did this entire commit.
 24 Oct 2026
 - fix for writing record based files to disk images - would cause duplication of filenames and possible corruption
 
+-----------------------------------------------
+
+10 Dec 2026
+- noticed that the new Pico chip select didn't support 9918 in Classic99 mode, fixed that
+- also fixed it to reset automatically if no keys were pressed, and to allow you to change your mind
+- code cleanup, "the core" was kind of ambiguous, now "the pico9918 core"

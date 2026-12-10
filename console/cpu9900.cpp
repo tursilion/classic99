@@ -3719,7 +3719,7 @@ Word GPUF18A::GetSafeWord(int x, int) {
 // Read a byte withOUT triggering the hardware - for monitoring
 Byte GPUF18A::GetSafeByte(int x, int) {
     // bank is irrelevant
-    // the core's GPU sees a flat 64k; RCPUBYTE would answer >Bxxx with the status byte
+    // the pico9918 core's GPU sees a flat 64k; RCPUBYTE would answer >Bxxx with the status byte
     if (p9918Active()) {
         return VDP[x & 0xffff];
     }

@@ -45,9 +45,9 @@ extern unsigned int *p9918framedata;
 
 bool p9918Active();
 
-// Engage or disengage to match bUsePico9918, and reset the core. isCold picks
+// Engage or disengage to match bUsePico9918, and reset the pico9918 core. isCold picks
 // a power-on reset over the F18A's VR50 soft reset. Engaging re-points VDP[] at
-// the core's own VRAM, which is laid out as the F18A's - the map Classic99 uses.
+// the pico9918 core's own VRAM, which is laid out as the F18A's - the map Classic99 uses.
 void p9918Reset(bool isCold);
 
 void p9918Shutdown();
@@ -76,7 +76,7 @@ void p9918GpuCycles(int cycles);
 void p9918GpuCredit();
 bool p9918CpuStepDue();
 
-// Copy the core's register file, status and unlock latch into VDPREG[], VDPS
+// Copy the pico9918 core's register file, status and unlock latch into VDPREG[], VDPS
 // and bF18AActive.
 void p9918SyncShadow();
 

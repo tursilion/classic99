@@ -186,7 +186,7 @@ bool total_cycles_looped=false;
 bool bDebugAfterStep=false;									// force debug after step
 bool bStepGpuPending=false;									// GPU step asked for, performed on the emulation thread
 bool bStepGpuOverPending=false;								// ... and the step over
-bool bDebugGpuFocus=false;									// the stop we are in is the core GPU's, so the panes follow it
+bool bDebugGpuFocus=false;									// the stop we are in is the pico9918 core GPU's, so the panes follow it
 bool bStepOver=false;										// whether step over is on
 int nStepCount=0;											// how many instructions to step before breakpoints work again (usually 1)
 int enableDebugOpcodes = 0;									// enable debug opcodes for CPU
@@ -1687,7 +1687,7 @@ int WINAPI WinMain( HINSTANCE hInst, HINSTANCE hInPrevInstance, LPSTR lpCmdLine,
 	initDbgHook();
 
     // now we can decide on shared memory
-    // under the core VDP[] is its own VRAM, not ours to swap for a file mapping
+    // under the pico9918 core VDP[] is its own VRAM, not ours to swap for a file mapping
     if ((bEnableDebugger) && (bEnableDebugSharedMem) && (p9918Active())) {
         debug_write("VDP memory belongs to pico9918-core, not sharing it.");
     } else if ((bEnableDebugger) && (bEnableDebugSharedMem)) {
@@ -2319,7 +2319,7 @@ void fail(char *x)
 
 	if (framedata) free(framedata);
 	if (framedata2) free(framedata2);
-	p9918Shutdown();		// hands VDP[] back, and writes the core's settings
+	p9918Shutdown();		// hands VDP[] back, and writes the pico9918 core's settings
 
 	if (hSpeechDll) {
 		FreeLibrary(hSpeechDll);
@@ -2449,12 +2449,16 @@ void __cdecl emulti(void *)
 			// execute one opcode
 			do1();
 
-			// GPU (under the core, p9918GpuCycles runs it)
+			// GPU (under the pico9918 core, p9918GpuCycles runs it)
 			if ((bInterleaveGPU) && (!p9918Active())) {
 				// todo: this is a hack for interleaving F18GPU with the 9900 - and it works, but.. not correct at all.
 				if (pGPU->GetIdle() == 0) {
 					pCurrentCPU = pGPU;
-					for (int nCnt = 0; nCnt < 20; nCnt++) {	// /instructions/ per 9900 instruction - approximation!!
+                    // TODO: I had this down at 20 for a while. I thought I originally set it to 100.
+                    // At any rate, 20 was too slow to even run my own scanline palette code. I re-measured this
+                    // by timing my mandlebrot generator which claims under 3 seconds, but for V4 we need better
+                    // measurements. This does not affect the Pico which uses its own GPU and its own code.
+					for (int nCnt = 0; nCnt < 70; nCnt++) {	// /instructions/ per 9900 instruction - approximation!!
 						do1();
 						if (pGPU->GetIdle()) {
 							break;
@@ -3629,35 +3633,35 @@ void do1()
 	// used for emulating idle and halts (!READY) better
 	bool nopFrame = false;
 
-	// handle end of frame processing (some emulator, some hardware)
-	if (end_of_frame)
-	{
-		pCurrentCPU->ResetCycleCount();
-
-		// put this before setting the draw event to reduce conflict, though it makes it a frame behind
-		if (Recording) {
-			WriteFrame();
-		}
-
-		int nNumFrames = retrace_count / (drawspeed+1);	// get count so we can update counters (ignore remainder)
-		if (fJoystickActiveOnKeys > 0) {
-			fJoystickActiveOnKeys -= nNumFrames;
-			if (fJoystickActiveOnKeys < 0) {
-				fJoystickActiveOnKeys = 0;
-			}
-		}
-		cpuframes+=nNumFrames;
-		retrace_count-=nNumFrames*(drawspeed+1);
-		timercount+=nNumFrames*(drawspeed+1);
-
-		// the config save callback fires from the GPU step, no place to touch a file
-		p9918FlushConfig();
-
-		end_of_frame=0;								// No matter what, this tick is passed!
-	}
-
 	if (pCurrentCPU == pCPU) {
-		// Somewhat better 9901 timing - getting close! (Actually this looks pretty good now)
+	    // handle end of frame processing (some emulator, some hardware)
+	    if (end_of_frame)
+	    {
+		    pCurrentCPU->ResetCycleCount();
+
+		    // put this before setting the draw event to reduce conflict, though it makes it a frame behind
+		    if (Recording) {
+			    WriteFrame();
+		    }
+
+		    int nNumFrames = retrace_count / (drawspeed+1);	// get count so we can update counters (ignore remainder)
+		    if (fJoystickActiveOnKeys > 0) {
+			    fJoystickActiveOnKeys -= nNumFrames;
+			    if (fJoystickActiveOnKeys < 0) {
+				    fJoystickActiveOnKeys = 0;
+			    }
+		    }
+		    cpuframes+=nNumFrames;
+		    retrace_count-=nNumFrames*(drawspeed+1);
+		    timercount+=nNumFrames*(drawspeed+1);
+
+		    // the config save callback fires from the GPU step, no place to touch a file
+		    p9918FlushConfig();
+
+		    end_of_frame=0;								// No matter what, this tick is passed!
+	    }
+
+        // Somewhat better 9901 timing - getting close! (Actually this looks pretty good now)
 		// The 9901 timer decrements every 64 periods, with the TI having a 3MHz clock speed
 		// Thus, it decrements 46875 times per second. If CRU bit 3 is on, we trigger an
 		// interrupt when it expires. 
@@ -3709,6 +3713,8 @@ void do1()
 			nopFrame = true;
 		}
 	}
+
+    // TODO: shouldn't all this also be under CPU only?
 
     // Make control by itself stop talking, but only if no other key was pressed. So it will stop on release.
     static int ctrlState = 0;   // 0=not pressed, 1=down, 2=cancelled
@@ -3955,7 +3961,7 @@ void do1()
 			key[VK_F1]=0;
 		}
 		
-		// step, or with shift the core's GPU instead
+		// step, or with shift the pico9918 core's GPU instead
 		if (key[VK_F2]) {
 			if ((GetAsyncKeyState(VK_SHIFT)&0x8000) && (p9918Active())) {
 				DoStepGpu();
@@ -3965,7 +3971,7 @@ void do1()
 			key[VK_F2]=0;
 		}
 
-		// step over, or with shift the core's GPU instead
+		// step over, or with shift the pico9918 core's GPU instead
 		if (key[VK_F3]) {
 			if ((GetAsyncKeyState(VK_SHIFT)&0x8000) && (p9918Active())) {
 				DoStepGpuOver();
@@ -4193,26 +4199,46 @@ void do1()
 			if ((nCurrentDSR == 1) && (nDSRBank[1] > 0) && (pCurrentCPU->GetPC() == 0x40e8)) {
 				HandleTICCSector();
 			}
-		}
-        // Check for TIPISim access hook
-		// These patches handle the custom DSR
-		// NOTE: TIPISIM DSR must not use 0x5FF8-0x5FFF - used for TIPI interface hardware
-		if ((nCurrentDSR == 2) && (pCurrentCPU->GetPC() >= 0x4800) && (pCurrentCPU->GetPC() <= 0x5FF8)) {
-			Word WP = pCurrentCPU->GetWP();
-			bool bRet = HandleTIPI();
-			if (bRet) {
-				// if all goes well, increment address by 2
-				// Note the powerup routine won't do that :)
-				// return address in R11.. TI is a bit silly
-				// and if we don't increment by 2, it's considered
-				// an error condition
-                // TODO: not sure if this is true for CALL, but CALL
-                // can just return false in that case
-				wrword(WP+22, romword(WP+22)+2);
-			}
-			pCurrentCPU->SetPC(romword(WP+22)); // basically this is a B*R11
-            return;
-		}
+
+            // Check for TIPISim access hook
+		    // These patches handle the custom DSR
+		    // NOTE: TIPISIM DSR must not use 0x5FF8-0x5FFF - used for TIPI interface hardware
+		    if ((nCurrentDSR == 2) && (pCurrentCPU->GetPC() >= 0x4800) && (pCurrentCPU->GetPC() <= 0x5FF8)) {
+			    Word WP = pCurrentCPU->GetWP();
+			    bool bRet = HandleTIPI();
+			    if (bRet) {
+				    // if all goes well, increment address by 2
+				    // Note the powerup routine won't do that :)
+				    // return address in R11.. TI is a bit silly
+				    // and if we don't increment by 2, it's considered
+				    // an error condition
+                    // TODO: not sure if this is true for CALL, but CALL
+                    // can just return false in that case
+				    wrword(WP+22, romword(WP+22)+2);
+			    } else {
+                    // unlike the disk DSR, this may be the only place we can store the
+                    // error, as the file objects are all transient (TODO: check they get freed!)
+
+	                // get the base address of PAB in VDP RAM
+	                int PAB = romword(0x8356, ACCESS_FREE);		// this points to the character AFTER the device name (the '.' or end of string)
+	                // since there must be 10 bytes before the name, we can do a quick early out here...
+	                if (PAB < 13) {		// 10 bytes, plus three for shortest device name "DSK"
+                        debug_write("Can't write PAB error code - app will not be notified.");
+                    } else {
+            		    int nLen = romword(0x8354, ACCESS_FREE);
+		                if (nLen > 7) {
+			                debug_write("Can not write PAB error - app will not be notified.");
+		                } else {
+			                // since we don't have a structure, set it manually and generically
+			                VDP[PAB-nLen-10+1] &= 0x1f;					// no errors
+			                VDP[PAB-nLen-10+1] |= ERR_DEVICEERROR<<5;	// generic failure
+                        }
+                    }
+                }
+			    pCurrentCPU->SetPC(romword(WP+22)); // basically this is a B*R11
+                return;
+		    }
+        }
 
         EnterCriticalSection(&csDisasm);
 		    if ((!nopFrame) && ((!bStepOver) || (nStepCount))) {
@@ -5278,7 +5304,7 @@ Byte rvdpbyte(Word x, READACCESSTYPE rmw)
         debug_write("Warning: PC >%04X reading VDP with LIMI %d", pCurrentCPU->GetPC(), pCurrentCPU->GetST()&0xf);
     }
 
-	// the core owns the address counter and prefetch
+	// the pico9918 core owns the address counter and prefetch
 	if (p9918Active()) {
 		return (x&0x0002) ? p9918ReadStatus() : p9918ReadData();
 	}
@@ -5428,7 +5454,7 @@ void wvdpbyte(Word x, Byte c)
         debug_write("Warning: PC >%04X writing VDP with LIMI %d", pCurrentCPU->GetPC(), pCurrentCPU->GetST()&0xf);
     }
 
-	// the core owns the register file, palette port and unlock
+	// the pico9918 core owns the register file, palette port and unlock
 	if (p9918Active()) {
 		redraw_needed=REDRAW_LINES;
 		if (x&0x0002) {
@@ -5811,7 +5837,7 @@ void wVDPreg(Byte r, Byte v)
 	}
 
 	// for the F18A GPU, copy it to RAM
-	// under the core VDP[>6000] is the live register file, so go through the bus
+	// under the pico9918 core VDP[>6000] is the live register file, so go through the bus
 	if (p9918Active()) {
 		p9918WriteReg(r, v);
 	} else {
