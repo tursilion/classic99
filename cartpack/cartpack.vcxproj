@@ -331,6 +331,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="cartpack.def" />
+    <None Include="roms1.bin" />
     <None Include="roms\ALPINERC.BIN" />
     <None Include="roms\ALPINERG.BIN" />
     <None Include="roms\AMAZEG.BIN" />
@@ -340,15 +341,18 @@
     <None Include="roms\CarWarsG.Bin" />
     <None Include="roms\ChishlmC.Bin" />
     <None Include="roms\ChishlmG.Bin" />
+    <None Include="roms\DEMOG.BIN" />
     <None Include="roms\DiagnosG.Bin" />
     <None Include="roms\EA_Utils.bin" />
     <None Include="roms\EDIT1.BIN" />
     <None Include="roms\EPSGMODG.BIN" />
     <None Include="roms\fbForth200_9.bin" />
+    <None Include="roms\fbForth300_9.bin" />
     <None Include="roms\FootbalG.Bin" />
     <None Include="roms\HeroX_C.bin" />
     <None Include="roms\HomFDecG.Bin" />
     <None Include="roms\HustleG.Bin" />
+    <None Include="roms\JUKEBOX8.bin" />
     <None Include="roms\LOGOC.BIN" />
     <None Include="roms\LOGOG.BIN" />
     <None Include="roms\MegaDemo8.bin" />
@@ -368,6 +372,8 @@
     <None Include="roms\rickd8.bin" />
     <None Include="roms\RXB2026_8.bin" />
     <None Include="roms\RXB2026_G.bin" />
+    <None Include="roms\RXB2027_8.bin" />
+    <None Include="roms\RXB2027_G.bin" />
     <None Include="roms\ScottAdams\ADVENTURE" />
     <None Include="roms\ScottAdams\AdventurePatchedG.bin" />
     <None Include="roms\ScottAdams\COUNT" />
@@ -382,6 +388,7 @@
     <None Include="roms\ScottAdams\SORCERER" />
     <None Include="roms\ScottAdams\VOODOO" />
     <None Include="roms\ScottAdams\VOYAGE" />
+    <None Include="roms\sotb8.bin" />
     <None Include="roms\ssa8.bin" />
     <None Include="roms\stranger32KB8.bin" />
     <None Include="roms\Taipan32K_8.bin" />

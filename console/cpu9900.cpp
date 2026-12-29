@@ -208,8 +208,7 @@ void CPU9900::reset() {
     // It matches the LOAD interrupt, so maybe yes! Test above theory on hardware.
     // I believe we confirmed this to be true with the fellow debugging his 99/4...
     
-    StopIdle();
-    halted = 0;         // clear all possible halt sources
+    StopHalt(0xffffffffu);  // all reasons
     nReturnAddress=0;
 
     TriggerInterrupt(0x0000,0);             // reset vector is 22 cycles
@@ -354,17 +353,7 @@ void CPU9900::parity(Byte x)
         reset_OP;
 }
 
-// Helpers for what used to be global variables
-void CPU9900::StartIdle() {
-    idling = 1;
-}
-void CPU9900::StopIdle() {
-    idling = 0;
-}
-int  CPU9900::GetIdle() {
-    return idling;
-}
-// TODO: right now only speech can halt the CPU, but there are multiple
+// TODO: right now only speech and IDLE can halt the CPU, but there are multiple
 // possible sources. Instead of a global start/stop, each possible system
 // should be able to register a halt and turn it on and off, then let
 // the CPU decide if it's halted from ALL the flags (could use a bitflag
@@ -418,7 +407,7 @@ void CPU9900::TriggerInterrupt(Word vector, Byte level) {
     LeaveCriticalSection(&csDisasm);
 
     // no more idling!
-    StopIdle();
+    pCPU->StopHalt(HALT_IDLE);
     
     // I don't think this is legal on the F18A
     Word NewWP = ROMWORD(vector);
@@ -765,6 +754,9 @@ void CPU9900::op_div()
     // 5/2 -> Ok (01xx < 10) -> 010 / 10 = '1' -> 010-10=0 -> 10 > 001 so done -> 10, remainder 1, 1 clock
     // 
     // TODO: We should be able to prove on real hardware that the early out works like this (greater than, and not 0) with a few choice test cases
+    // 
+    // 2026 - new testing suggests 2 cycles per leading 0 bit instead of 1 cycle per iteration, and no early out (always 16 cycles).
+    // Given the way the 9900 operates, 2 cycles is pretty normal for an internal operation.
 
     Word x1,x2; 
     unsigned __int32 x3;
@@ -804,11 +796,12 @@ void CPU9900::op_div()
             if ((x3&mask) >= divisor) {
                 x1|=1;
                 x3-=divisor;
+            } else {
+                AddCycleCount(2);   // bit didn't go
             }
             mask>>=1;
             divisor>>=1;
             --cnt;
-            AddCycleCount(1);
         }
         if (cnt < 0) {
             debug_write("Warning: Division bug. Send to Tursi if you can.");
@@ -816,6 +809,7 @@ void CPU9900::op_div()
         while (cnt-- > 0) {
             // handle the early-out case
             x1<<=1;
+            AddCycleCount(2);       // the skipped bits are all zeros
         }
         WRWORD(D,x1);               // write dest quotient
         WRWORD(D+2,x3&0xffff);      // write dest remainder
@@ -1984,7 +1978,7 @@ void CPU9900::op_idle()
     // TODO: we can't do this today. Everything is based on CPU cycles, which means
     // when the CPU stops, so does the VDP, 9901, etc, so no interrupt ever comes in
     // to wake up the system. This will be okay when the VDP is the timing source.
-//  SetIdle();
+    pCPU->StartHalt(HALT_IDLE);
 }
 
 void CPU9900::op_rset()
@@ -2790,7 +2784,7 @@ void CPU9900::op_idleF18() {
     // TODO: do this properly.
     FormatVII;
     debug_write("GPU Encountered IDLE, switching back to CPU");
-    StartIdle();
+    StartHalt(HALT_IDLE);
     if (!bInterleaveGPU) {
         pCurrentCPU = pCPU;
     }
@@ -3508,7 +3502,7 @@ void GPUF18A::buildcpu() {
 }
 
 void GPUF18A::reset() {
-    StartIdle();
+    StartHalt(HALT_IDLE);
     nReturnAddress=0;
 
     SetWP(0xff80);          // just a dummy, out of the way place for them. F18A doesn't have a WP
@@ -3517,7 +3511,7 @@ void GPUF18A::reset() {
     ST=(ST&0xfff0);         // disable interrupts (todo: does it have interrupts?)
     SetCycleCount(26);      // not that it's a big deal, but that's how long reset takes ;)
 
-    // TODO: GPU /does/ autostart, but we have to load the bitstream from eeprom first (so we need a stopidle - not the startidle above)
+    // TODO: GPU /does/ autostart, but we have to load the bitstream from eeprom first (so we need a stophalt - not the starthalt above)
 }
 
 // There are no side-effects to reading anything from the F18A,
@@ -3585,7 +3579,7 @@ Byte GPUF18A::RCPUBYTE(Word src) {
     case 0x0b:
         //   -- GPU status data  @ >B000 to >Bxxx (1011 xxxx xxxx xxxx) --
         // TODO: is this right - is GDATA still supported?
-        if (pGPU->GetIdle() == 0) {
+        if (pGPU->GetHalt() == 0) {
             return 0x80 | VDP[0xb000];
         } else {
             return VDP[0xb000];

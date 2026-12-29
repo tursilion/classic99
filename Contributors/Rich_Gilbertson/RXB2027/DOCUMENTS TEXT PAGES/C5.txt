@@ -1,0 +1,33 @@
+          CHARPAT        subprogram                            PAGE  C5
+          -------------------------------------------------------------
+ 
+          Format         CALL CHARPAT(charcacter-number,string-variable
+                         [,...])
+
+ 
+          Description
+ 
+           The CHARPAT subprogram returns in string-variable the 
+          16-character pattern identifier that specifies the 
+          pattern of character-code. The CHARPAT subprogram is 
+          the inverse of the char subprogram. See the CHAR
+          subprogram for an explanation of the value returned in
+          string-variable. RXB has made this an Assembly routine
+          when previously in XB it was a GPL routine. XB range of 
+          characters was 32 to 143, but RXB range is characters 
+          are from 30 to 159 expanding uses of CHARPAT. 
+
+          Programs
+ 
+          Sets C$ equal to              | >100 CALL CHARPAT(33,C$)
+          "00101010100001000" the       |
+          pattern identifier for        |
+          character 33                  |
+                                        |
+          Set up a loop of char#        | >100 FOR X=30 to 159
+          Get character definition in Y$| >110 CALL CHARPAT(X,Y$)
+          Show char# & definition       | >120 PRINT X,Y$
+          Wait for any key pressed      | >130 CALL KEY("",5,K,S)
+          Continue loop.                | >140 NEXT X 
+                                        |
+                                        | 

@@ -46,7 +46,7 @@
 #include "tivdp_pico9918.h"		// for VDPINT below
 
 // Defines
-#define VERSION "QI399.097"
+#define VERSION "QI399.098"
 #define DEBUGLEN 120
 #define DEBUGLINES 40
 
@@ -94,6 +94,7 @@ typedef unsigned __int32 DWord;
 
 // CPU halt sources (0-30)
 #define HALT_SPEECH 0
+#define HALT_IDLE 1
 
 // breakpoint types occupy the least significant byte (to allow the rest to hold data)
 enum {

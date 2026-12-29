@@ -76,8 +76,7 @@ public:		// type protection later. Make work today.
 
 	CPU990Fctn opcode[65536];							// CPU Opcode address table
 
-	int idling;											// set when an IDLE occurs
-	int halted;											// set when the CPU is halted by external hardware (in this emulation, we spin NOPs)
+	int halted;											// set when the CPU is halted (in this emulation, we spin NOPs)
 	int nReturnAddress;									// return address for step over
 	bool enableDebug;									// whether enabling debug on this CPU
 //	volatile signed long cycles_left;					// cycles_left on this CPU
@@ -118,9 +117,6 @@ public:		// type protection later. Make work today.
 	void parity(Byte x);
 
 	// Helpers for what used to be global variables
-	void StartIdle();
-	void StopIdle();
-	int  GetIdle();
 	void StartHalt(int source);
 	void StopHalt(int source);
 	int  GetHalt();

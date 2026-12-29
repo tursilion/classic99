@@ -277,6 +277,27 @@
     <None Include="roms\Taipan32K_8.bin">
       <Filter>DataFiles\ROMS</Filter>
     </None>
+    <None Include="roms1.bin">
+      <Filter>DataFiles\ROMS</Filter>
+    </None>
+    <None Include="roms\DEMOG.BIN">
+      <Filter>DataFiles\ROMS</Filter>
+    </None>
+    <None Include="roms\fbForth300_9.bin">
+      <Filter>DataFiles\ROMS</Filter>
+    </None>
+    <None Include="roms\RXB2027_8.bin">
+      <Filter>DataFiles\ROMS</Filter>
+    </None>
+    <None Include="roms\RXB2027_G.bin">
+      <Filter>DataFiles\ROMS</Filter>
+    </None>
+    <None Include="roms\sotb8.bin">
+      <Filter>DataFiles\ROMS</Filter>
+    </None>
+    <None Include="roms\JUKEBOX8.bin">
+      <Filter>DataFiles\ROMS</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="cartpack.rc">

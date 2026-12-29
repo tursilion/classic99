@@ -1,0 +1,13 @@
+The screenshots had everything, and the SID question is settled: the card resets its SID whenever it is deselected.                    
+                                                                                              
+How the reset works:                                                                        
+  - U3 stores the inverted A3 on each CRU write. One of its outputs drives the SID's reset pin directly, one enables the address decoder and one drives the LED.                         
+  - A CRU write at >1000 or above, such as a disk access, holds the SID in reset. The next CRU write below >1000 releases it.                                                            
+  - The console's RESET* line isn't connected, but the TI's startup scan for cards resets the SID anyway.                                                                               
+                                                                                              
+  Two more details I found and added to our core:                                             
+  - Only CRU writes count. TB and STCR reads don't select or deselect the card. MAME and our old version both treated reads as selecting too.                                          
+  - The last SID write comes back. The card's latches keep writing the last value to the SID, so that one register is restored after a reset.                                           
+                                                                                              
+  One thing I left out: a TI word write reaches the card as two bytes, low byte first. The card ignores A15, so the real SID probably sees the low byte for about a microsecond first. With MOVB, the layout can't tell me what that byte would be.   
+  

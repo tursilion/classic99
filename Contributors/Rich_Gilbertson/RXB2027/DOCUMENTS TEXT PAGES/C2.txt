@@ -1,0 +1,50 @@
+          CHAR           subprogram                            PAGE  C2
+          -------------------------------------------------------------
+ 
+          Format         CALL CHAR(character-code,pattern-identifier
+                         [;...])
+
+                         CALL CHAR(character-code,pattern-identifier;
+                         character-code,pattern-identifier[;...])
+
+                         CALL CHAR(first-character-code,second-character
+                         -code,pattern-identifier[;...])
+
+                       
+
+          Description
+ 
+           See EXTENDED BASIC MANUAL page 56 for more data. Addition 
+          characters 30 to 159 by redefined, but this affects sprites. 
+          Now 30 (CURSOR) and 31 (EDGE CHARACTER) to be redefined. 
+          Also 144 to 159 may be redefined if sprites are not used.
+          Pattern-identifier increased from 64 to 240 string. Thus up
+          to 15 characters may be defined in single command, 4 was old
+          limit in XB allowed to be defined in XB manual page 56
+          CHAR runs from ROM. 
+          Like many new changes in RXB the ; semicolon allows more 
+          commands to continue in same line. The , comma is used within
+          a single command while ; semicolon is for adding to line.
+
+          Programs
+ 
+          Reset all character to defults| >100 CALL CHARSET(ALL)
+          FOR NEXT loop 0 to 255        | >110 FOR X=0 to 255
+          This line prints a character. | >120 PRINT CHR$(X);
+          NEXT to continue loop.        | >130 NEXT X
+          All characters "F"            | >140 CALL CHAR(30,159,"F")
+          This line repeats the program.| >150 GOTO 100                              
+                                        | 
+          Sets variable A$ up.          | >100 A$="FF818181818181FF"
+          Define all the characters same| >110 CALL CHAR(30,159,A$)  
+          This line defines the cursor. | >120 CALL CHAR(30,"FF81FF")
+          This line defines the edge    | >130 CALL CHAR(31,"55")
+          character.                    |             
+                                        |
+          Use ; for individual character| >CALL CHAR(65,"FF";88,"EE")
+          65 is "FF" and 88 is "EE"     |
+                                        | 
+
+          Options
+          Sprites may not be used if characters 144 to 159 are being
+          redefined for use. 15 characters now defined up from 4 in XB.

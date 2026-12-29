@@ -2438,6 +2438,10 @@ void DrawSprites(int scanline)
 	// Theory: the correct value is probably 00 (>1F + 1 wrapped to 5 bits), and Miner relies on the
 	// semi-random nature of reading the flag mid-frame instead of only at the end of a frame. We can't
 	// reproduce this very well without a line-by-line VDP.
+    // 
+    // 2026: It MUST stop at 0x1f. it's not sprite+1, it's last sprite processed. This would include the 0xD0
+    // processing, since we have to increment before we fetch the RAM. There's no increment after sprite 31.
+    // This also matches the AcidTest.
 	//
 	// TODO: fix Miner2049 without a hack.
 	// TODO: and do all the above properly, now that we're scanline based
@@ -2502,7 +2506,7 @@ void DrawSprites(int scanline)
         int max = 5;                    // 9918A - fifth sprite is lost
         if (bF18AActive) {
             if (VDPREG[0x1e]) {
-                max = VDPREG[0x1e]+1;         // F18A - configurable value
+                max = (VDPREG[0x1e]&0x1f)+1;  // F18A - configurable value
                 if (max == 0) max = 5;	      // assume jumper set to 9918A mode
             }
         }
@@ -2754,11 +2758,14 @@ void DrawSprites(int scanline)
 		VDPS|=b5OnLine&(~(VDPS_INT|VDPS_5SPR|VDPS_SCOL));
 	} else {
 		VDPS&=(VDPS_INT|VDPS_5SPR|VDPS_SCOL);
-		// TODO: so if all 32 sprites are in used, the 5-on-line value for not
-		// having 5 on a line anywhere will be 0? (0x1f+1)=0x20 -> 0x20&0x1f = 0!
-		// The correct behaviour is probably to count in realtime - that goes in with
-		// the scanline code.
-		VDPS|=(highest+1)&(~(VDPS_INT|VDPS_5SPR|VDPS_SCOL));
+        // 2026: The last sprite processed is going to be highest+1 unless highest is 31,
+        // because it's really the last sprite processed. Reading the 0xd0 byte IS
+        // processing a sprite. F18A may do this differently if the register is
+        // used instead, but I would expect it to. The max is 31, and not 32,
+        // because there are no more increments at 31. highest+1 is an artifact
+        // of how I implemented this, not how the hardware works.
+        if (highest < 31) highest++;
+		VDPS|=(highest)&(~(VDPS_INT|VDPS_5SPR|VDPS_SCOL));
 	}
 }
 
@@ -3336,7 +3343,7 @@ unsigned char getF18AStatus() {
 		{
 			// GPUST GDATA0 GDATA1 GDATA2 GDATA3 GDATA4 GDATA5 GDATA6
 			// TODO GDATA not supported (how /is/ it supported?)
-			if (pGPU->GetIdle() == 0) {
+			if (pGPU->GetHalt() == 0) {
 				return 0x80;
 			} else {
 				return 0x00;

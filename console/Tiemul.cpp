@@ -2452,15 +2452,16 @@ void __cdecl emulti(void *)
 			// GPU (under the pico9918 core, p9918GpuCycles runs it)
 			if ((bInterleaveGPU) && (!p9918Active())) {
 				// todo: this is a hack for interleaving F18GPU with the 9900 - and it works, but.. not correct at all.
-				if (pGPU->GetIdle() == 0) {
+				if (pGPU->GetHalt() == 0) {
 					pCurrentCPU = pGPU;
                     // TODO: I had this down at 20 for a while. I thought I originally set it to 100.
                     // At any rate, 20 was too slow to even run my own scanline palette code. I re-measured this
                     // by timing my mandlebrot generator which claims under 3 seconds, but for V4 we need better
                     // measurements. This does not affect the Pico which uses its own GPU and its own code.
-					for (int nCnt = 0; nCnt < 70; nCnt++) {	// /instructions/ per 9900 instruction - approximation!!
+                    // Note the previous approximation was 70. We need 30 for scanline palette.
+					for (int nCnt = 0; nCnt < 40; nCnt++) {	// /instructions/ per 9900 instruction - approximation!!
 						do1();
-						if (pGPU->GetIdle()) {
+						if (pGPU->GetHalt()) {
 							break;
 						}
 						// handle step
@@ -3709,7 +3710,7 @@ void do1()
 		}
 
 		// If an idle is set
-		if ((pCurrentCPU->GetIdle())||(pCurrentCPU->GetHalt())) {
+		if (pCurrentCPU->GetHalt()) {
 			nopFrame = true;
 		}
 	}
@@ -4272,10 +4273,9 @@ void do1()
 		if ((pCurrentCPU == pCPU) && (!nopFrame)) {
 			// this is a bad pattern, this repeated pCurrentCPU == pCPU, we can clean this up a lot
 			if ((doLoadInt)&&(!skip_interrupt)) {
+                // trigger interrupt will release IDLE if set
 				pCurrentCPU->TriggerInterrupt(0xfffc,0);    // non maskable, what does that do to the interrupt level?
 				doLoadInt=false;
-				// load interrupt also releases IDLE
-				pCurrentCPU->StopIdle();
 			}
 		}
 
@@ -5595,7 +5595,7 @@ void wvdpbyte(Word x, Byte c)
 						VDPREG[nReg] = nData;
 						pGPU->SetPC((VDPREG[54]<<8)|VDPREG[55]);
 						debug_write("GPU PC LSB written, starting GPU at >%04X", pGPU->GetPC());
-						pGPU->StopIdle();
+						pGPU->StopHalt(HALT_IDLE);
 						if (!bInterleaveGPU) {
 							pCurrentCPU = pGPU;
 						}
@@ -5604,19 +5604,19 @@ void wvdpbyte(Word x, Byte c)
 					if (nReg == 56) {
 						// GPU control register
 						if (nData & 0x01) {
-							if (pGPU->idling) {
+							if (pGPU->GetHalt()) {
 								// going to run the code anyway to be sure, but only debug on transition
 								debug_write("GPU GO bit written, starting GPU at >%04X", pGPU->GetPC());
 							}
-							pGPU->StopIdle();
+							pGPU->StopHalt(HALT_IDLE);
 							if (!bInterleaveGPU) {
 								pCurrentCPU = pGPU;
 							}
 						} else {
-							if (!pGPU->idling) {
+							if (!pGPU->GetHalt()) {
 								debug_write("GPU GO bit cleared, stopping GPU at >%04X", pGPU->GetPC());
 							}
-							pGPU->StartIdle();
+							pGPU->StartHalt(HALT_IDLE);
 							pCurrentCPU = pCPU;		// probably redundant
 						}
 						return;
@@ -5639,9 +5639,12 @@ void wvdpbyte(Word x, Byte c)
 					wVDPreg((Byte)(nReg),(Byte)(nData));
 				} else {
 					if (nReg&0xf8) {
-						debug_write("Warning: writing >%02X to VDP register >%X ignored (PC=>%04X)", nData, nReg, pCPU->GetPC());
+						debug_write("Warning: writing >%02X to VDP register >%X masked (PC=>%04X)", nData, nReg, pCPU->GetPC());
 						if (bEnable80Columns) {
 							// TODO: why do I need this? Does the F18A ignore regs 8-F when locked? Test case is TurboForth 80 column.
+                            // It seems to be writing this for 9938 compatibility, but it's not quite clear why it breaks things.
+                            // We need it for now, but we need to remove the 80column and 128k hacks. These hacks break the acid test,
+                            // and this is the cause.
 							return;
 						}
 					}
@@ -6081,8 +6084,9 @@ Byte ReadValidGrom(int nBase, Word x, bool sideEffects) {
         // But it's enough to let me test some theories...
         IncrementGROMAddress(GROMBase[0].GRMADD);
 
-        // GROM read data always adds about 19 cycles
-		pCurrentCPU->AddCycleCount(19);
+        // GROM read data always adds about 21 cycles. The exact count depends on where the read lands in
+        // the GROM cycle, since its clock is much slower. This is based on new measurements in 2026.
+		pCurrentCPU->AddCycleCount(21);
 
 		return(z);
 	}

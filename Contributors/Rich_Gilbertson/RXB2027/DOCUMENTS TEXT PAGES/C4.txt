@@ -1,0 +1,51 @@
+          CHARM          subprogram                            PAGE  C4
+          -------------------------------------------------------------
+ 
+           Programs
+ 
+ 
+          Make A flip upside down       | >100 CALL CHARM(3,65)                             
+                                        | 
+          Make A to Z upside down and   | >100 CALL CHARM(3,65,90;4,48,
+          make 0 to 9 mirror images     |  57)
+                                        |                                       
+          Rotate right A to Z           | >100 CALL CHARM(2,65,90)
+          Repeat forever                | >110 GOTO 100
+                                        |             
+          Rotate left A to Z            | >100 CALL CHARM(1,65,90)
+          Repeat forever                | >110 GOTO 100                        
+                                        |
+          Multiple commands all at once | >100 CALL CHARM(1,65,90;5,65,
+                                        |  90;4,65,90;2,65,90;3,65,90)
+          Repeat forever                | >110 GOTO 110 
+                                        |
+          Variable speed - or +         | >100 A(0)=-1::A(1)=1
+          Clear screen & Sprite 2 size  | >110 CALL CLEAR::CALL MAGNIFY(2)
+          screen color gray             |  :: CALL SCREEN(15)
+          Sprite number count           | >120 FOR S=1 TO 28
+          Set up sprites on screen      | >130 CALL SPRITE(#S,64+S,INT(RND
+          set up motion                 |  *16)+1,20+S,50+S,INT(A(RND*1))*
+          set up speeds                 |  INT(RND*20),INT(A(RND*1))*INT(
+          randomly                      |  RND*20))
+          spite counter                 | >140 NEXT S
+          Remark that demo for CHARM    | >150 ! CHARM TYPE 1 to 5 
+          Use CHARM 1 to 5 in demo      | >160 CALL CHARM(1,INT(RND*28)+64)
+          Forever go 150                | >170 GOTO 150
+          OR                            |
+          You can use this way to repeat| >160 CALL CHAR(4,INT(RND*28)+64);
+          same CHARM command with       |  4,INT(RND*28)+64);4,INT(RND*28)+
+          multiple sprites.             |  64;4,INT(RND*28)+64)
+          OR                            |
+          This like will show sprite lag| >160 CALL CHAR(4,65,92)
+                                        |
+
+          OPTIONS: When using SPRITES and multiple CHARM commands can result 
+                   sprites bad behavior of delays or lag. 
+
+      
+
+
+
+
+
+                                 

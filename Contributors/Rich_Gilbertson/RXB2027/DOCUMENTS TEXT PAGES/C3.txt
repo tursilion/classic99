@@ -1,0 +1,56 @@
+          CHARM          subprogram                            PAGE  C3
+          -------------------------------------------------------------
+ 
+          Format          CALL CHARM(type,character-code[,...])
+
+                          CALL CHARM(type,character-code;type,character
+                          -code[,...])
+
+                          CALL CHARM(type,first-character-code,second-
+                          character-code[;...])
+
+
+          Description
+ 
+            CHARM is short for CHARacter Modifier for graphics effects.
+          Like many new changes in RXB the ; semicolon allows more 
+          commands to continue in same line. The , comma is used within
+          a single command. The ; semicolon is for adding to line.
+          When using SPRITES and multiple CHARM commands can result 
+          sprites bad behavior of delays or lag. 
+          CHARM has 5 types of modifiers you can use this is a list:
+
+          CALL CHARM(1,chr#)            ROTATE LEFT CHARACTER              
+          CALL CHARM(1,chr#;[...])      ROTATE LEFT CHARACTERS ;               
+          CALL CHARM(1,chr#,chr#)       ROTATE LEFT              
+          CALL CHARM(1,chr#,chr#;[...]) ROTATE LEFT ;              
+          CALL CHARM(2,chr#)            ROTATE RIGHT              
+          CALL CHARM(2,chr#;[...])      ROTATE RIGHT ;            
+          CALL CHARM(2,chr#,chr#)       ROTATE RIGHT            
+          CALL CHARM(2,chr#,chr#;[...]) ROTATE RIGHT ;            
+          CALL CHARM(3,chr#)            FLIP UPSIDE DOWN           
+          CALL CHARM(3,chr#;[...])      FLIP UPSIDE DOWN ;         
+          CALL CHARM(3,chr#,chr#)       FLIP UPSIDE DOWN        
+          CALL CHARM(3,chr#,chr#;[...]) FLIP UPSIDE DOWN ;      
+          CALL CHARM(4,chr#)            MIRROR  CHARACTER                  
+          CALL CHARM(4,chr#;[...])      MIRROR  CHARACTERS ;                
+          CALL CHARM(4,chr#,chr#)       MIRROR  CHARACTERS                 
+          CALL CHARM(4,chr#,chr#;[...]) MIRROR  CHARACTERS ;                   
+          CALL CHARM(5,chr#)            INVERSE CHARACTER                 
+          CALL CHARM(5,chr#;[...])      INVERSE CHARACTERS ;                   
+          CALL CHARM(5,chr#,chr#)       INVERSE CHARACTERS                 
+          CALL CHARM(5,chr#,chr#;[...]) INVERSE CHARACTERS ;                         
+
+
+          Programs
+                               
+          Inverse cursor                | >100 CALL CHARM(5,30)
+                                        |                                       
+          Inverse all characters        | >100 CALL CHARM(5,30,143)
+          Repeat forever                | >110 GOTO 100
+                                        |             
+          Inverse A and Z               | >100 CALL CHARM(5,65;5,90)
+                                        |
+          Make mirror version of C      | >100 CALL CHARM(4,67)
+                                        |
+          Make mirror version of A to Z | >100 CALL CHARM(4,65,90)
